@@ -95,6 +95,12 @@ header p{margin:6px 0 0;color:#c9c7c2;max-width:60ch}
 .card .by{overflow-wrap:anywhere}
 .cardrow>div:not(.cv){flex:1}
 .card .by{color:var(--mute);font-size:14px}
+.cc{position:absolute;right:10px;bottom:8px;display:inline-flex;align-items:center;gap:5px;font-size:13px;color:var(--mute);font-weight:500}
+.cc svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.cc.new{color:light-dark(color-mix(in srgb,var(--c) 85%,#000),color-mix(in srgb,var(--c) 55%,#fff));font-weight:700}
+.cc.new::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.card .cardrow{padding-bottom:14px}
+.nbadge{display:inline-block;margin-left:8px;font-weight:700;color:light-dark(#ffd27a,#8a4f00)}
 .kind{position:absolute;top:10px;right:10px;display:inline-flex;width:24px;height:24px;color:light-dark(color-mix(in srgb,var(--c) 85%,#000),color-mix(in srgb,var(--c) 55%,#fff))}
 .kind svg,.ki svg{width:100%;height:100%;overflow:visible;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .ki{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;margin-right:6px}
@@ -349,6 +355,7 @@ function toast(t){const el=$('toast');el.textContent=t;el.style.display='block';
 
 /* who am I */
 function drawMe(){
+  loadRead();
   $('you-name').textContent=me?mem(me).n:'no one yet';
 }
 $('who-btns').innerHTML=MEMBERS.map(m=>`<button type="button" data-who="${m.k}" style="background:${m.c}">${m.n}</button>`).join('');
@@ -369,10 +376,16 @@ function links(b){
 }
 
 /* render */
+const BUBBLE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>';
+let readMap={};
+function loadRead(){try{readMap=JSON.parse(localStorage.getItem('bc27-read-'+me)||'{}')}catch(e){readMap={}}}
+function markRead(id){if(!me||!id)return;readMap[id]=Date.now();try{localStorage.setItem('bc27-read-'+me,JSON.stringify(readMap))}catch(e){}}
+function counts(id){const cs=comments.filter(c=>c.bookId===id);return {total:cs.length,unread:cs.filter(c=>c.who!==me&&c.at>(readMap[id]||0)).length}}
+function ccHTML(id){const {total,unread}=counts(id);if(!total)return '';return unread?`<span class="cc new" aria-label="${unread} new of ${total} comments">${unread} new</span>`:`<span class="cc" aria-label="${total} comments">${BUBBLE}${total}</span>`}
 function cardHTML(b){
   const m=mem(b.owner);
   const mine=me?prog(me,b.id):null;
-  return `<button class="card" style="--c:${m.c}" data-open="${esc(b.id)}"><div class="cardrow">${coverHTML(b)}<div style="flex:1"><h3>${esc(b.title)}</h3>${b.author?`<div class="by">${esc(b.author)}</div>`:''}${+b.pages?`<div class="meta">${+b.pages} pages</div>`:''}${mine&&(mine.ch||mine.done)?`<div class="meta">You: ${esc(progLabel(b,mine))}</div>`:''}</div>${ICON[b.kind]?`<span class="kind" title="${esc(KIND[b.kind])}" role="img" aria-label="${esc(KIND[b.kind])}">${ICON[b.kind]}</span>`:''}</div></button>`;
+  return `<button class="card" style="--c:${m.c}" data-open="${esc(b.id)}"><div class="cardrow">${coverHTML(b)}<div style="flex:1"><h3>${esc(b.title)}</h3>${b.author?`<div class="by">${esc(b.author)}</div>`:''}${+b.pages?`<div class="meta">${+b.pages} pages</div>`:''}${mine&&(mine.ch||mine.done)?`<div class="meta">You: ${esc(progLabel(b,mine))}</div>`:''}</div>${ICON[b.kind]?`<span class="kind" title="${esc(KIND[b.kind])}" role="img" aria-label="${esc(KIND[b.kind])}">${ICON[b.kind]}</span>`:''}</div>${ccHTML(b.id)}</button>`;
 }
 function render(){
   const cm=currentMonth();
@@ -399,7 +412,7 @@ function render(){
   if(!nb){const up=books.filter(b=>b.month>=Math.max(cm,0)).sort((a,b)=>a.month-b.month)[0];if(up){nb=up;label=`Up next · ${MON[up.month]}`}}
   if(nb){
     const m=mem(nb.owner);
-    $('now').innerHTML=`<div><p class="kick">${esc(label)}</p><h2>${esc(nb.title)}</h2><p style="margin:4px 0 12px;color:var(--mute)">${esc(nb.author||'')} · ${m.n}'s pick</p><button class="btn" data-open="${esc(nb.id)}">Open book &amp; discussion</button></div>
+    $('now').innerHTML=`<div><p class="kick">${esc(label)}</p><h2>${esc(nb.title)}</h2><p style="margin:4px 0 12px;color:var(--mute)">${esc(nb.author||'')} · ${m.n}'s pick</p><button class="btn" data-open="${esc(nb.id)}">Open book &amp; discussion${(n=>n?`<span class="nbadge">${n} new</span>`:'')(counts(nb.id).unread)}</button></div>
     <div class="bars">${MEMBERS.map(x=>{const p=prog(x.k,nb.id);return `<div class="bar"><b>${x.n}</b><div class="track"><i style="width:${pct(nb,p)}%;background:${x.c}"></i></div><small>${esc(progLabel(nb,p))}</small></div>`}).join('')}</div>`;
   }else{
     $('now').innerHTML=`<div><p class="kick">${cm<0?'Starts in January':'Nothing scheduled yet'}</p><h2>${cm<0?`${MEMBERS[0].n} kicks off the year`:'Add the first book'}</h2></div><div><button class="btn" data-add="${me||'chris'}" data-month="${Math.max(0,Math.min(cm,11))}">+ Add a book</button></div>`;
@@ -439,7 +452,7 @@ function renderBook(){
   }).join('');
 }
 function openBookSheet(id){
-  openBook=id;setReply(null);
+  openBook=id;setReply(null);markRead(id);
   const p=me?prog(me,id):{ch:0};
   $('c-ch').value=p.ch||'';$('c-kind').value='chapter';syncKind();
   $('ov-book').classList.add('open');renderBook();
@@ -449,6 +462,7 @@ function closeAll(){
   for(const o of document.querySelectorAll('.ov'))o.classList.remove('open');
   openBook=null;editing=null;
   if(location.hash)history.replaceState(null,'',location.pathname+location.search);
+  render();
 }
 function syncKind(){$('c-ch').style.display=$('c-kind').value==='chapter'?'':'none'}
 $('c-kind').addEventListener('change',syncKind);
@@ -623,6 +637,7 @@ async function load(){
     comments=cm.map(c=>({id:c.id,bookId:c.book_id,who:c.who,kind:c.kind,ch:c.ch,text:c.text,replyTo:c.reply_to,at:Date.parse(c.at)}));
     progress={};for(const v of pr)progress[v.who+'__'+v.book_id]={ch:+v.ch||0,done:!!v.done};
     db=true;$('status').textContent=books.length?'':'No books yet. Tap a slot to add the first one.';
+    if(openBook)markRead(openBook);
     render();if(first){first=false;route()}
     const need=books.filter(b=>typeof b.cover==='string'&&b.cover.startsWith('db:')&&coverCache[b.id]?.tok!==b.cover);
     if(need.length){const rows=await api('covers?select=book_id,data&book_id=in.('+need.map(b=>encodeURIComponent('"'+b.id+'"')).join(',')+')');
