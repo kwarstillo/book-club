@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Book club 2027</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Book Club">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#1b1c20">
 <meta name="description" content="A shared year planner for a four-person book club, with one season per member and three monthly books each. Members add their picks with authors and links to buy, borrow or listen, mark how far they have read, and post chapter-tagged comments and replies that stay blurred until each reader catches up. Looks like a row of seasonal book spines sized by page count, similar to a Goodreads group or reading tracker.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -176,6 +184,12 @@ details summary{cursor:pointer;font-weight:500;min-height:32px}
 .finds button{border:2px solid transparent;padding:0;background:none;border-radius:4px;width:62px;aspect-ratio:2/3;overflow:hidden}
 .finds button[aria-pressed=true]{border-color:var(--ink)}
 .finds img{width:100%;height:100%;object-fit:cover;display:block}
+.notif{display:flex;justify-content:flex-end;margin-top:2px}
+.nbtn{border:0;background:transparent;color:#c9c7c2;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 4px;font-size:15px}
+.nbtn:hover{color:#f5f3ef}.nbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nbtn.on{color:#8fd19e}
+.tip{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(440px,calc(100% - 24px));background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:16px 18px;z-index:25;box-shadow:0 10px 30px rgba(0,0,0,.3);display:none}
+.tip.open{display:block}.tip h3{font-size:20px;margin-bottom:6px}.tip ol{margin:6px 0 12px;padding-left:20px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;z-index:20;display:none}
 .welcome{background:var(--panel);border-radius:10px;padding:18px;margin-top:22px;display:none}
 .welcome.show{display:block}
@@ -194,7 +208,7 @@ details summary{cursor:pointer;font-weight:500;min-height:32px}
         <h1>Book club 2027</h1>
         <p>Four readers, four seasons, twelve books. Each of us leads a quarter with one throwback, one favorite, and one new-to-everyone pick.</p>
       </div>
-      <div class="me" id="me"><span>Reading as</span></div>
+      <div><div class="me" id="me"><span>Reading as</span></div><div class="notif" id="notif"></div></div>
     </div>
     <div class="spines" id="spines"></div>
     <div class="months" id="months"></div>
@@ -298,6 +312,7 @@ details summary{cursor:pointer;font-weight:500;min-height:32px}
 </div>
 
 <div class="gate" id="gate"><form id="gate-form"><h1>Book club 2027</h1><p>Enter the club passcode to come in. You'll only need to do this once on this device.</p><input id="gate-code" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Club passcode" placeholder="Passcode"><button class="btn" type="submit">Come in</button><div class="err" id="gate-err" role="alert"></div></form></div>
+<div class="tip" id="tip" role="dialog" aria-labelledby="tip-h"><h3 id="tip-h">Add Book Club to your home screen first</h3><p style="margin:0">iPhones only allow notifications from apps on the home screen.</p><ol><li>In Safari, tap the Share button.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open Book Club from your home screen and tap <b>Turn on notifications</b>.</li></ol><button class="btn" type="button" id="tip-x">Got it</button></div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -347,7 +362,7 @@ function drawMe(){
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-me]');if(!b)return;
-  me=b.dataset.me;try{localStorage.setItem('bc27-me',me)}catch(e){}
+  me=b.dataset.me;try{localStorage.setItem('bc27-me',me)}catch(e){}setTimeout(()=>{markSeen();resubscribe();drawNotif()},0);
   drawMe();render();
 });
 
@@ -599,7 +614,7 @@ async function load(){
   return loading;
 }
 async function checkCode(c){try{const r=await fetch(SB+'rpc/check_code',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({c})});return r.ok&&(await r.json())===true}catch(e){return null}}
-function start(){$('gate').classList.remove('open');load();setInterval(()=>{if(document.visibilityState==='visible'&&!document.querySelector('#ov-form.open'))load()},15000);addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')load()})}
+function start(){$('gate').classList.remove('open');load();markSeen();drawNotif();resubscribe();addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')markSeen()});setInterval(()=>{if(document.visibilityState==='visible'&&!document.querySelector('#ov-form.open'))load()},15000);addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')load()})}
 $('gate-form').addEventListener('submit',async e=>{
   e.preventDefault();const c=$('gate-code').value.trim().toLowerCase();if(!c)return;
   $('gate-err').textContent='Checking…';const ok=await checkCode(c);
@@ -607,6 +622,46 @@ $('gate-form').addEventListener('submit',async e=>{
   if(!ok){$('gate-err').textContent="That's not it. Ask Krys for the passcode.";return}
   code=c;try{localStorage.setItem('bc27-code',c)}catch(e){}$('gate-err').textContent='';start();
 });
+/* notifications */
+const VAPID='BEidRIrgK5uUu1jTlIDVNt5BJE3kkFDr-gqXRi-gjN6OJ97KcNNVnxoOgbCzQkOmvBqtZJ96FjCLqKsaBVTs4Bk';
+const BELL='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>';
+const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+let swReg=null;
+if('serviceWorker' in navigator&&window.isSecureContext){navigator.serviceWorker.register('sw.js').then(r=>{swReg=r;drawNotif()}).catch(()=>{});
+  navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.open){location.href=e.data.open}})}
+function b64u(s){const p='='.repeat((4-s.length%4)%4);const r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))}
+async function currentSub(){try{const r=swReg||await navigator.serviceWorker.ready;return await r.pushManager.getSubscription()}catch(e){return null}}
+async function saveSub(sub){const j=sub.toJSON();await api('push_subs',{method:'POST',body:{endpoint:j.endpoint,who:me,p256dh:j.keys.p256dh,auth:j.keys.auth},prefer:'resolution=merge-duplicates,return=minimal'})}
+async function resubscribe(){if(!me||!code||!pushOK()||Notification.permission!=='granted')return;const s=await currentSub();if(s)try{await saveSub(s)}catch(e){}}
+async function drawNotif(){
+  const el=$('notif');if(!el)return;
+  if(pushOK()&&Notification.permission==='granted'&&await currentSub()){el.innerHTML=`<button class="nbtn on" type="button" id="n-btn" data-state="on">${BELL}Notifications on</button>`;return}
+  if(!pushOK()){if(isIOS&&!standalone()){el.innerHTML=`<button class="nbtn" type="button" id="n-btn" data-state="ios">${BELL}Get notifications</button>`}else el.innerHTML='';return}
+  if(Notification.permission==='denied'){el.innerHTML=`<span class="nbtn">${BELL}Notifications blocked in settings</span>`;return}
+  el.innerHTML=`<button class="nbtn" type="button" id="n-btn" data-state="off">${BELL}Turn on notifications</button>`;
+}
+async function enablePush(){
+  if(!me){toast('Tap your name at the top first');return}
+  try{
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted'){toast('Notifications were not allowed');drawNotif();return}
+    const r=swReg||await navigator.serviceWorker.ready;
+    const sub=(await r.pushManager.getSubscription())||await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)});
+    await saveSub(sub);toast("You're all set. You'll get a ping when someone comments.");
+  }catch(e){toast("Couldn't turn on notifications. Try again in a moment.")}
+  drawNotif();
+}
+async function disablePush(){const s=await currentSub();if(s){try{await api('push_subs?endpoint=eq.'+encodeURIComponent(s.endpoint),{method:'DELETE'})}catch(e){}try{await s.unsubscribe()}catch(e){}}toast('Notifications off on this device');drawNotif()}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('#n-btn');if(b){const st=b.dataset.state;if(st==='ios')$('tip').classList.add('open');else if(st==='off')enablePush();else if(st==='on'){if(b.dataset.sure==='1')disablePush();else{b.dataset.sure='1';b.lastChild.textContent='Tap again to turn off';setTimeout(drawNotif,4000)}}return}
+  if(e.target.closest('#tip-x'))$('tip').classList.remove('open');
+});
+async function markSeen(){
+  try{if(navigator.clearAppBadge)navigator.clearAppBadge().catch(()=>{})}catch(e){}
+  if(!me||!code)return;try{await api('seen',{method:'POST',body:{who:me,at:new Date().toISOString()},prefer:'resolution=merge-duplicates,return=minimal'})}catch(e){}
+}
 drawMe();render();$('status').textContent='Loading the shelf…';
 (async()=>{
   try{code=localStorage.getItem('bc27-code')||''}catch(e){}
