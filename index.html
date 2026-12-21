@@ -284,33 +284,16 @@ details summary{cursor:pointer;font-weight:500;min-height:32px}
       <div class="f"><label for="b-title">Title</label><input id="b-title" required></div>
       <div class="f"><label for="b-author">Author</label><input id="b-author"></div>
       <div class="two">
-        <div class="f"><label for="b-owner">Picked by</label><select id="b-owner"></select></div>
-        <div class="f"><label for="b-kind">Kind of pick</label><select id="b-kind"><option value="revisit">I swear I read this before</option><option value="favorite">You have to read this</option><option value="new">New to all of us</option></select></div>
-      </div>
-      <div class="two">
+        <div class="f"><label for="b-kind">Which pick is it?</label><select id="b-kind"><option value="revisit">I swear I read this before</option><option value="favorite">You have to read this</option><option value="new">New to all of us</option></select></div>
         <div class="f"><label for="b-month">Month</label><select id="b-month"></select></div>
-        <div class="f"><label for="b-pages">Pages (optional)</label><input id="b-pages" type="number" min="1" inputmode="numeric"></div>
-      </div>
-      <div class="two">
-        <div class="f"><label for="b-chapters">Chapters (optional)</label><input id="b-chapters" type="number" min="1" inputmode="numeric"></div>
       </div>
       <div class="f"><label for="b-why">Why you picked it (optional)</label><textarea id="b-why"></textarea></div>
-      <div class="f">
-        <label for="b-cover-file">Cover (optional)</label>
-        <div class="cvprev"><div id="b-cover-prev"></div>
-          <input id="b-cover-file" type="file" accept="image/*">
-          <button class="btn ghost" type="button" id="b-cover-clear">Remove cover</button></div>
-        <div class="row" style="margin-top:6px"><button class="btn ghost" type="button" id="b-find">Find cover &amp; page count</button><span class="hint" id="b-find-msg"></span></div>
-        <div class="finds" id="b-finds"></div>
-        <span class="hint">Pick a cover we found, or upload your own (a screenshot from Amazon works).</span>
+      <p class="hint" style="margin:0">We'll find the cover and page count for you.</p>
+      <div hidden>
+        <select id="b-owner"></select><input id="b-pages" type="number"><input id="b-chapters" type="number">
+        <div id="b-cover-prev"></div><input id="b-cover-file" type="file"><button type="button" id="b-cover-clear"></button><button type="button" id="b-find"></button><span id="b-find-msg"></span><div id="b-finds"></div>
+        <input id="b-amazon"><input id="b-libby"><input id="b-audible">
       </div>
-      <details>
-        <summary>Your own links (optional)</summary>
-        <p class="hint">Leave blank and we'll search Amazon, Libby and Audible by title and author. Paste a link that starts with https:// to point at an exact edition.</p>
-        <div class="f"><label for="b-amazon">Amazon</label><input id="b-amazon" type="url" placeholder="https://"></div>
-        <div class="f"><label for="b-libby">Libby</label><input id="b-libby" type="url" placeholder="https://"></div>
-        <div class="f"><label for="b-audible">Audible</label><input id="b-audible" type="url" placeholder="https://"></div>
-      </details>
       <div class="row"><button class="btn" type="submit" id="b-save">Save book</button><button class="btn warn" type="button" id="b-del" style="margin-left:auto">Remove book</button></div>
     </form>
   </div>
@@ -480,7 +463,7 @@ $('b-owner').innerHTML=MEMBERS.map(m=>`<option value="${m.k}">${m.n} (${m.season
 $('b-owner').addEventListener('change',()=>fillMonths($('b-owner').value,$('b-month').value));
 function openForm(b,owner,month){
   editing=b?b.id:null;
-  $('f-h').textContent=b?'Edit book':'Add a book';
+  $('f-h').textContent=b?'Edit book':`Add ${mem(owner||me||'chris').n}'s book`;
   $('b-del').style.display=b?'':'none';
   $('b-title').value=b?.title||'';$('b-author').value=b?.author||'';
   $('b-owner').value=b?.owner||owner||me||'chris';
@@ -520,7 +503,7 @@ async function toData(url){const r=await fetch(url);if(!r.ok)throw 0;const bl=aw
 function pick(i){const x=found[i];if(!x)return;const url=`https://covers.openlibrary.org/b/id/${x.cover_i}-M.jpg`;coverVal=url;const want=url;toData(url).then(d=>{if(coverVal===want){coverVal=d;drawCoverPrev()}}).catch(()=>{});if(!+$('b-pages').value&&Number.isInteger(x.number_of_pages_median))$('b-pages').value=x.number_of_pages_median;$('b-finds').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.pick===i)));drawCoverPrev()}
 $('b-find').addEventListener('click',()=>findCover(false));
 $('b-finds').addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(b)pick(+b.dataset.pick)});
-$('b-title').addEventListener('change',()=>{if(!coverVal&&!editing)findCover(true)});
+
 $('f-close').addEventListener('click',()=>{const id=editing;closeAll();if(id)openBookSheet(id)});
 
 $('b-form').addEventListener('submit',async e=>{
@@ -535,6 +518,17 @@ $('b-form').addEventListener('submit',async e=>{
   $('b-save').disabled=true;
   try{
     doc.id=id;let coverData=null;
+    const old=books.find(x=>x.id===id);
+    if(!old||old.title!==doc.title||old.author!==doc.author||!old.cover){
+      $('b-save').textContent='Finding the cover…';
+      try{const q=new URLSearchParams({title:doc.title,limit:'10',fields:'title,cover_i,number_of_pages_median'});if(doc.author)q.set('author',doc.author);
+        const d=await (await fetch('https://openlibrary.org/search.json?'+q)).json();const docs=d.docs||[];
+        const hit=docs.find(x=>Number.isInteger(x.cover_i)&&String(x.title).toLowerCase()===doc.title.toLowerCase())||docs.find(x=>Number.isInteger(x.cover_i));
+        if(hit)coverVal=`https://covers.openlibrary.org/b/id/${hit.cover_i}-M.jpg`;else if(!old)coverVal='';
+        const pg=(hit&&hit.number_of_pages_median)||docs.map(x=>x.number_of_pages_median).find(Number.isInteger);
+        if(Number.isInteger(pg)&&(!old||!old.pages||old.title!==doc.title))doc.pages=pg;
+      }catch(e){}
+    }
     if(/^https:/.test(coverVal)){try{coverVal=await toData(coverVal)}catch(e){}}
     if(coverVal.startsWith('data:')){coverData=coverVal;doc.cover='db:'+newId()}else doc.cover=coverVal||'';
     if(clash)await api('books?id=eq.'+encodeURIComponent(clash.id),{method:'PATCH',body:{month:-1}});
@@ -543,7 +537,7 @@ $('b-form').addEventListener('submit',async e=>{
     await load();
     $('b-form').reset();closeAll();toast(clash?`Saved. "${clash.title}" moved to "month not set".`:'Saved');openBookSheet(id);
   }catch(err){toast("Couldn't save. Check your connection and try again.")}
-  $('b-save').disabled=false;
+  $('b-save').disabled=false;$('b-save').textContent='Save book';
 });
 $('b-del').addEventListener('click',async()=>{
   const b=books.find(x=>x.id===editing);if(!b)return;
