@@ -664,6 +664,11 @@ $('gate-form').addEventListener('submit',async e=>{
   if(!ok){$('gate-err').textContent="That's not it. Ask Krys for the passcode.";return}
   code=c;try{localStorage.setItem('bc27-code',c)}catch(e){}$('gate-err').textContent='';afterCode();
 });
+/* auto-update: reload when a newer version is published */
+const APPV='2026-12-21-0832';
+async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
+  if(j.v&&j.v!==APPV){const k='bc27-reloaded-'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.reload()}}catch(e){}}
+checkVersion();addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
 /* notifications */
 const VAPID='BEidRIrgK5uUu1jTlIDVNt5BJE3kkFDr-gqXRi-gjN6OJ97KcNNVnxoOgbCzQkOmvBqtZJ96FjCLqKsaBVTs4Bk';
 const BELL='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>';
