@@ -32,9 +32,6 @@ header h1{font-size:clamp(34px,6vw,52px)}
 header p{margin:6px 0 0;color:#c9c7c2;max-width:60ch}
 .me{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .me span{color:#c9c7c2;font-size:14px}
-.chip{border:0;border-bottom:2px solid transparent;background:transparent;color:#a9a7ad;border-radius:0;padding:8px 4px;min-height:44px;margin:0 4px}
-.chip:hover{color:#f5f3ef}
-.chip[aria-pressed=true]{color:#f5f3ef;border-bottom-color:#f5f3ef;font-weight:600}
 .spines{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;margin-top:26px;align-items:end;height:140px}
 .spine{border-radius:0 0 4px 4px;color:#fff;font-size:12px;line-height:1.15;padding:6px 4px;writing-mode:vertical-rl;transform:rotate(180deg);overflow:hidden;white-space:normal;overflow-wrap:break-word;border:0;text-align:start;max-height:100%;min-height:24px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
 .spine.nopg{background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.14) 0 6px,transparent 6px 12px)}
@@ -184,19 +181,25 @@ details summary{cursor:pointer;font-weight:500;min-height:32px}
 .finds button{border:2px solid transparent;padding:0;background:none;border-radius:4px;width:62px;aspect-ratio:2/3;overflow:hidden}
 .finds button[aria-pressed=true]{border-color:var(--ink)}
 .finds img{width:100%;height:100%;object-fit:cover;display:block}
-.notif{display:flex;justify-content:flex-end;margin-top:2px}
+.you{background:#1b1c20;color:#c9c7c2;padding:22px 0 30px}
+.you .wrap{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:center;justify-content:space-between}
+.you p{margin:0;display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px}.you b{color:#f5f3ef}
+.linkb{border:0;background:transparent;color:#f5f3ef;text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0 4px}
+.notif{display:flex}
+.gate .step{display:none;gap:14px}.gate .step.on{display:grid}
+.gate .who{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.gate .who button{min-height:64px;border:0;border-radius:8px;color:#fff;font-family:"Young Serif",Georgia,serif;font-size:24px}
+.gate .later{border:0;background:transparent;color:#c9c7c2;text-decoration:underline;min-height:44px}
+.gate ol{margin:0;padding-left:20px;color:#c9c7c2}
 .nbtn{border:0;background:transparent;color:#c9c7c2;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 4px;font-size:15px}
 .nbtn:hover{color:#f5f3ef}.nbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .nbtn.on{color:#8fd19e}
 .tip{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(440px,calc(100% - 24px));background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:16px 18px;z-index:25;box-shadow:0 10px 30px rgba(0,0,0,.3);display:none}
 .tip.open{display:block}.tip h3{font-size:20px;margin-bottom:6px}.tip ol{margin:6px 0 12px;padding-left:20px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;z-index:20;display:none}
-.welcome{background:var(--panel);border-radius:10px;padding:18px;margin-top:22px;display:none}
-.welcome.show{display:block}
-.welcome .chip{color:var(--mute);font-size:17px}.welcome .chip:hover,.welcome .chip[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--ink)}
 @media(max-width:1120px){.board{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:1121px) and (max-width:1300px){.card .cv{width:48px}}
-@media(max-width:640px){.board,.kinds,.now-band .in,.two{grid-template-columns:minmax(0,1fr)}.spines{height:100px}.spine{font-size:0}.months{font-size:10px}.months b{font-size:11px}}
+@media(max-width:640px){.board,.kinds,.now-band .in,.two{grid-template-columns:minmax(0,1fr)}.spines{height:110px;gap:3px}.spine{font-size:8px;line-height:1.05;padding:4px 1px;letter-spacing:-.01em}.months{font-size:10px;gap:3px}.months b{font-size:11px}}
 @media(prefers-reduced-motion:no-preference){.card,.add,.links a{transition:border-color .15s}}
 </style>
 </head>
@@ -206,17 +209,14 @@ details summary{cursor:pointer;font-weight:500;min-height:32px}
     <div class="top">
       <div>
         <h1>Book club 2027</h1>
-        <p>Four readers, four seasons, twelve books. Each of us leads a quarter with one throwback, one favorite, and one new-to-everyone pick.</p>
+        <p>Four readers, four seasons, twelve books.</p>
       </div>
-      <div><div class="me" id="me"><span>Reading as</span></div><div class="notif" id="notif"></div></div>
     </div>
     <div class="spines" id="spines"></div>
     <div class="months" id="months"></div>
-    <p class="legend">Spine height = page count. Striped spines don't have a page count yet.</p>
   </div>
 </header>
 
-<div class="wrap"><div class="welcome" id="welcome"><h3 style="font-size:22px;margin-bottom:8px">Who's reading?</h3><p class="hint" style="margin:0 0 10px">Pick your name so your progress and comments are yours. This device will remember you.</p><div class="row" id="welcome-btns"></div></div></div>
 
 <section class="now-band"><div class="wrap in" id="now"></div></section>
 
@@ -235,6 +235,11 @@ details summary{cursor:pointer;font-weight:500;min-height:32px}
     </div>
   </div>
 </section>
+
+<section class="you"><div class="wrap">
+  <p>Reading as <b id="you-name">no one yet</b><button class="linkb" type="button" id="you-change">Switch reader</button></p>
+  <div id="notif"></div>
+</div></section>
 
 <!-- Book detail -->
 <div class="ov" id="ov-book">
@@ -311,7 +316,11 @@ details summary{cursor:pointer;font-weight:500;min-height:32px}
   </div>
 </div>
 
-<div class="gate" id="gate"><form id="gate-form"><h1>Book club 2027</h1><p>Enter the club passcode to come in. You'll only need to do this once on this device.</p><input id="gate-code" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Club passcode" placeholder="Passcode"><button class="btn" type="submit">Come in</button><div class="err" id="gate-err" role="alert"></div></form></div>
+<div class="gate" id="gate"><div style="width:min(380px,100%)">
+<form id="gate-form" class="step"><h1>Book club 2027</h1><p>Enter the club passcode to come in. You'll only need to do this once on this device.</p><input id="gate-code" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Club passcode" placeholder="Passcode"><button class="btn" type="submit">Come in</button><div class="err" id="gate-err" role="alert"></div></form>
+<div id="gate-who" class="step"><h1>Who's reading?</h1><p>Pick your name. This device will remember you.</p><div class="who" id="who-btns"></div></div>
+<div id="gate-notif" class="step"><h1>Want a ping?</h1><p>Get a notification when someone comments on a book. It never shows what they wrote, so no spoilers.</p><div id="gn-body"></div><button class="later" type="button" id="gn-later">Not now</button></div>
+</div></div>
 <div class="tip" id="tip" role="dialog" aria-labelledby="tip-h"><h3 id="tip-h">Add Book Club to your home screen first</h3><p style="margin:0">iPhones only allow notifications from apps on the home screen.</p><ol><li>In Safari, tap the Share button.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open Book Club from your home screen and tap <b>Turn on notifications</b>.</li></ol><button class="btn" type="button" id="tip-x">Got it</button></div>
 <div class="toast" id="toast" role="status"></div>
 
@@ -337,7 +346,9 @@ const DECO={
 };
 const deco=m=>`<div class="deco" aria-hidden="true">${DECO[m.cls]()}</div>`;
 const okCover=u=>typeof u==='string'&&(/^https:\/\/covers\.openlibrary\.org\/[\w\/.-]+$/.test(u)||/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(u));
-const coverHTML=b=>{const m=mem(b.owner);return `<div class="cv">${okCover(b.cover)?`<img src="${esc(b.cover)}" alt="" loading="lazy">`:`<div class="gen" style="--c:${m.c}"><span>${esc(b.title)}</span><small>${esc(b.author||'')}</small></div>`}</div>`};
+const coverCache={};
+const coverSrc=b=>{const c=b.cover;if(typeof c!=='string')return '';if(c.startsWith('db:')){const k=coverCache[b.id];return k&&k.tok===c?k.data:''}return okCover(c)?c:''};
+const coverHTML=b=>{const m=mem(b.owner);const src=coverSrc(b);return `<div class="cv">${src?`<img src="${esc(src)}" alt="">`:`<div class="gen" style="--c:${m.c}"><span>${esc(b.title)}</span><small>${esc(b.author||'')}</small></div>`}</div>`};
 const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const KIND={revisit:'I swear I read this before',favorite:'You have to read this',new:'New to all of us'};
 const YEAR=2027;
@@ -355,16 +366,10 @@ function toast(t){const el=$('toast');el.textContent=t;el.style.display='block';
 
 /* who am I */
 function drawMe(){
-  const chips=MEMBERS.map(m=>`<button class="chip" data-me="${m.k}" aria-pressed="${me===m.k}">${m.n}</button>`).join('');
-  $('me').innerHTML='<span>Reading as</span>'+chips;
-  $('welcome-btns').innerHTML=chips;
-  $('welcome').classList.toggle('show',!me);
+  $('you-name').textContent=me?mem(me).n:'no one yet';
 }
-document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-me]');if(!b)return;
-  me=b.dataset.me;try{localStorage.setItem('bc27-me',me)}catch(e){}setTimeout(()=>{markSeen();resubscribe();drawNotif()},0);
-  drawMe();render();
-});
+$('who-btns').innerHTML=MEMBERS.map(m=>`<button type="button" data-who="${m.k}" style="background:${m.c}">${m.n}</button>`).join('');
+
 
 /* helpers */
 const prog=(who,bid)=>progress[who+'__'+bid]||{ch:0,done:false};
@@ -394,7 +399,7 @@ function render(){
     const h=b?(pg?Math.round(18+82*pg/maxPg):45):30;
     return b?`<button class="spine${pg?'':' nopg'}${i===cm?' now':''}" style="background-color:${m.c};height:${h}%" data-open="${esc(b.id)}" title="${esc(b.title)}${pg?` · ${pg} pages`:''}">${esc(b.title)}</button>`
             :`<div class="spine empty${i===cm?' now':''}" style="background:${m.c};height:${h}%"></div>`}).join('');
-  $('months').innerHTML=MON.map((m,i)=>{const b=bookFor(i);const pg=b&&+b.pages||0;return `<span>${m.slice(0,3)}<b>${pg?pg+' p':b?'? p':'&nbsp;'}</b></span>`}).join('');
+  $('months').innerHTML=MON.map((m,i)=>{const b=bookFor(i);const pg=b&&+b.pages||0;return `<span>${m.slice(0,3)}<b>${pg?pg:b?'?':'&nbsp;'}</b></span>`}).join('');
   // board
   $('board').innerHTML=MEMBERS.map(m=>{
     const ms=[0,1,2].map(j=>(m.q-1)*3+j);
@@ -489,10 +494,10 @@ function openForm(b,owner,month){
 }
 let coverVal='';
 function drawCoverPrev(){
-  $('b-cover-prev').innerHTML=coverHTML({title:$('b-title').value||'Title',author:$('b-author').value,owner:$('b-owner').value,cover:coverVal});
+  $('b-cover-prev').innerHTML=coverHTML({id:editing,title:$('b-title').value||'Title',author:$('b-author').value,owner:$('b-owner').value,cover:coverVal});
   $('b-cover-clear').style.display=coverVal?'':'none';
 }
-function shrink(file){return new Promise((res,rej)=>{const img=new Image();const u=URL.createObjectURL(file);img.onload=()=>{const s=Math.min(1,500/img.height);const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.82))};img.onerror=()=>{URL.revokeObjectURL(u);rej()};img.src=u})}
+function shrink(file){return new Promise((res,rej)=>{const img=new Image();const u=URL.createObjectURL(file);img.onload=()=>{const s=Math.min(1,360/img.height);const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.8))};img.onerror=()=>{URL.revokeObjectURL(u);rej()};img.src=u})}
 $('b-cover-file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{coverVal=await shrink(f);$('b-finds').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed','false'))}catch(err){toast("Couldn't read that image.")}drawCoverPrev()});
 $('b-cover-clear').addEventListener('click',()=>{coverVal='';$('b-cover-file').value='';drawCoverPrev()});
 for(const id of ['b-title','b-author','b-owner'])$(id).addEventListener('input',()=>{if(!coverVal)drawCoverPrev()});
@@ -511,7 +516,8 @@ async function findCover(auto){
     if(!+$('b-pages').value){const pg=found.map(x=>x.number_of_pages_median).find(Number.isInteger);if(pg)$('b-pages').value=pg}
   }catch(err){msg.textContent="Couldn't reach the cover search. You can upload one instead."}
 }
-function pick(i){const x=found[i];if(!x)return;coverVal=`https://covers.openlibrary.org/b/id/${x.cover_i}-L.jpg`;if(!+$('b-pages').value&&Number.isInteger(x.number_of_pages_median))$('b-pages').value=x.number_of_pages_median;$('b-finds').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.pick===i)));drawCoverPrev()}
+async function toData(url){const r=await fetch(url);if(!r.ok)throw 0;const bl=await r.blob();return shrink(bl)}
+function pick(i){const x=found[i];if(!x)return;const url=`https://covers.openlibrary.org/b/id/${x.cover_i}-M.jpg`;coverVal=url;const want=url;toData(url).then(d=>{if(coverVal===want){coverVal=d;drawCoverPrev()}}).catch(()=>{});if(!+$('b-pages').value&&Number.isInteger(x.number_of_pages_median))$('b-pages').value=x.number_of_pages_median;$('b-finds').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.pick===i)));drawCoverPrev()}
 $('b-find').addEventListener('click',()=>findCover(false));
 $('b-finds').addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(b)pick(+b.dataset.pick)});
 $('b-title').addEventListener('change',()=>{if(!coverVal&&!editing)findCover(true)});
@@ -528,9 +534,12 @@ $('b-form').addEventListener('submit',async e=>{
   if(!doc.title)return;
   $('b-save').disabled=true;
   try{
-    doc.cover=coverVal||'';doc.id=id;
+    doc.id=id;let coverData=null;
+    if(/^https:/.test(coverVal)){try{coverVal=await toData(coverVal)}catch(e){}}
+    if(coverVal.startsWith('data:')){coverData=coverVal;doc.cover='db:'+newId()}else doc.cover=coverVal||'';
     if(clash)await api('books?id=eq.'+encodeURIComponent(clash.id),{method:'PATCH',body:{month:-1}});
     await api('books',{method:'POST',body:doc,prefer:'resolution=merge-duplicates,return=minimal'});
+    if(coverData){await api('covers',{method:'POST',body:{book_id:id,data:coverData},prefer:'resolution=merge-duplicates,return=minimal'});coverCache[id]={tok:doc.cover,data:coverData}}
     await load();
     $('b-form').reset();closeAll();toast(clash?`Saved. "${clash.title}" moved to "month not set".`:'Saved');openBookSheet(id);
   }catch(err){toast("Couldn't save. Check your connection and try again.")}
@@ -600,7 +609,18 @@ async function api(path,{method='GET',body,prefer}={}){
   if(!r.ok)throw new Error(r.status+' '+await r.text());
   const t=await r.text();return t?JSON.parse(t):null;
 }
-let first=true,loading=null;
+let first=true,loading=null,migrating=false;const tried=new Set();
+async function migrateCovers(){
+  if(migrating)return;migrating=true;
+  try{for(const b of books.filter(b=>/^https:\/\/covers\.openlibrary\.org\//.test(b.cover||'')&&!tried.has(b.id))){
+    tried.add(b.id);
+    try{const data=await toData(b.cover.replace(/-L\.jpg$/,'-M.jpg'));const tok='db:'+newId();
+      await api('covers',{method:'POST',body:{book_id:b.id,data},prefer:'resolution=merge-duplicates,return=minimal'});
+      await api('books?id=eq.'+encodeURIComponent(b.id)+'&cover=eq.'+encodeURIComponent(b.cover),{method:'PATCH',body:{cover:tok}});
+      coverCache[b.id]={tok,data};b.cover=tok;render();
+    }catch(e){}
+  }}finally{migrating=false}
+}
 async function load(){
   if(loading)return loading;
   loading=(async()=>{try{
@@ -610,17 +630,30 @@ async function load(){
     progress={};for(const v of pr)progress[v.who+'__'+v.book_id]={ch:+v.ch||0,done:!!v.done};
     db=true;$('status').textContent=books.length?'':'No books yet. Tap a slot to add the first one.';
     render();if(first){first=false;route()}
+    const need=books.filter(b=>typeof b.cover==='string'&&b.cover.startsWith('db:')&&coverCache[b.id]?.tok!==b.cover);
+    if(need.length){const rows=await api('covers?select=book_id,data&book_id=in.('+need.map(b=>encodeURIComponent('"'+b.id+'"')).join(',')+')');
+      for(const r of rows){const b=need.find(x=>x.id===r.book_id);if(b&&/^data:image\/(jpeg|png|webp);base64,/.test(r.data))coverCache[b.id]={tok:b.cover,data:r.data}}
+      render()}
+    migrateCovers();
   }catch(err){$('status').textContent="Couldn't load the shelf. Check your connection; it will retry."}finally{loading=null}})();
   return loading;
 }
 async function checkCode(c){try{const r=await fetch(SB+'rpc/check_code',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({c})});return r.ok&&(await r.json())===true}catch(e){return null}}
-function start(){$('gate').classList.remove('open');load();markSeen();drawNotif();resubscribe();addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')markSeen()});setInterval(()=>{if(document.visibilityState==='visible'&&!document.querySelector('#ov-form.open'))load()},15000);addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')load()})}
+let started=false;
+function step(n){$('gate').classList.add('open');for(const id of ['gate-form','gate-who','gate-notif'])$(id).classList.toggle('on',id===n);if(n==='gate-form')setTimeout(()=>$('gate-code').focus(),50)}
+async function offerNotif(){
+  if(pushOK()&&Notification.permission==='default'&&!(await currentSub())){$('gn-body').innerHTML='<button class="btn" type="button" id="gn-on">Turn on notifications</button>';return true}
+  if(!pushOK()&&isIOS&&!standalone()){$('gn-body').innerHTML='<p style="margin:0 0 6px">On iPhone, notifications only work from the home screen app:</p><ol><li>In Safari, tap the Share button.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open Book Club from your home screen and turn on notifications at the bottom of the page.</li></ol>';$('gn-later').textContent='Got it';return true}
+  return false;
+}
+async function afterCode(){if(!me){step('gate-who');return}start()}
+function start(){$('gate').classList.remove('open');drawMe();if(started){render();return}started=true;load();markSeen();drawNotif();resubscribe();addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')markSeen()});setInterval(()=>{if(document.visibilityState==='visible'&&!document.querySelector('#ov-form.open'))load()},15000);addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')load()})}
 $('gate-form').addEventListener('submit',async e=>{
   e.preventDefault();const c=$('gate-code').value.trim().toLowerCase();if(!c)return;
   $('gate-err').textContent='Checking…';const ok=await checkCode(c);
   if(ok===null){$('gate-err').textContent="Couldn't connect. Check your internet and try again.";return}
   if(!ok){$('gate-err').textContent="That's not it. Ask Krys for the passcode.";return}
-  code=c;try{localStorage.setItem('bc27-code',c)}catch(e){}$('gate-err').textContent='';start();
+  code=c;try{localStorage.setItem('bc27-code',c)}catch(e){}$('gate-err').textContent='';afterCode();
 });
 /* notifications */
 const VAPID='BEidRIrgK5uUu1jTlIDVNt5BJE3kkFDr-gqXRi-gjN6OJ97KcNNVnxoOgbCzQkOmvBqtZJ96FjCLqKsaBVTs4Bk';
@@ -643,7 +676,7 @@ async function drawNotif(){
   el.innerHTML=`<button class="nbtn" type="button" id="n-btn" data-state="off">${BELL}Turn on notifications</button>`;
 }
 async function enablePush(){
-  if(!me){toast('Tap your name at the top first');return}
+  if(!me){step('gate-who');return}
   try{
     const perm=await Notification.requestPermission();
     if(perm!=='granted'){toast('Notifications were not allowed');drawNotif();return}
@@ -658,6 +691,15 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('#n-btn');if(b){const st=b.dataset.state;if(st==='ios')$('tip').classList.add('open');else if(st==='off')enablePush();else if(st==='on'){if(b.dataset.sure==='1')disablePush();else{b.dataset.sure='1';b.lastChild.textContent='Tap again to turn off';setTimeout(drawNotif,4000)}}return}
   if(e.target.closest('#tip-x'))$('tip').classList.remove('open');
 });
+document.addEventListener('click',async e=>{
+  const w=e.target.closest('[data-who]');
+  if(w){const was=me;me=w.dataset.who;try{localStorage.setItem('bc27-me',me)}catch(err){}drawMe();render();
+    if(started){$('gate').classList.remove('open');if(was!==me){markSeen();resubscribe();drawNotif();toast('Reading as '+mem(me).n)}return}
+    if(await offerNotif()){step('gate-notif');return}start();return}
+  if(e.target.closest('#gn-later')){start();return}
+  if(e.target.closest('#gn-on')){await enablePush();start();return}
+  if(e.target.closest('#you-change')){step('gate-who');return}
+});
 async function markSeen(){
   try{if(navigator.clearAppBadge)navigator.clearAppBadge().catch(()=>{})}catch(e){}
   if(!me||!code)return;try{await api('seen',{method:'POST',body:{who:me,at:new Date().toISOString()},prefer:'resolution=merge-duplicates,return=minimal'})}catch(e){}
@@ -665,11 +707,10 @@ async function markSeen(){
 drawMe();render();$('status').textContent='Loading the shelf…';
 (async()=>{
   try{code=localStorage.getItem('bc27-code')||''}catch(e){}
-  if(code&&(await checkCode(code))!==false){start();return}
-  code='';$('gate').classList.add('open');$('status').textContent='';setTimeout(()=>$('gate-code').focus(),50);
+  if(code&&(await checkCode(code))!==false){afterCode();return}
+  code='';$('status').textContent='';step('gate-form');
 })();
 }
-</script>}
 </script>
 
 </body>
