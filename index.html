@@ -41,9 +41,21 @@ header p{margin:6px 0 0;color:#c9c7c2;max-width:60ch}
 .months b{display:block;color:#f5f3ef;font-weight:600;font-size:13px}
 .legend{font-size:13px;color:#9d9ba0;margin:0 0 12px}
 
-.now-band{border-bottom:1px solid var(--line);padding:22px 0}
-.now-band .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center}
-.now-band h2{font-size:30px}
+.now-band{position:relative;overflow:hidden;padding:28px 0 40px;background:var(--panel);color:var(--ink)}
+.now-band.lit{background:var(--nc);color:#fff}
+.now-band .in{position:relative;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;align-items:center}
+.now-band h2{font-size:clamp(30px,5vw,42px)}
+.now-main{display:flex;gap:20px;align-items:center}
+.now-main .cv{width:104px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.now-band .kick{font-size:15px;font-weight:600;margin:0 0 6px}
+.now-band.lit .kick,.now-band.lit .sub{color:rgba(255,255,255,.88)}
+.now-band .sub{margin:4px 0 14px;color:var(--mute)}
+.now-band.lit .btn{background:#fff;color:#1b1c20}
+.now-band.lit .nbadge{color:#b0491f}
+.now-band.lit .bars{background:rgba(0,0,0,.18);border-radius:10px;padding:14px 16px}
+.now-band.lit .track{background:rgba(255,255,255,.25)}
+.now-band.lit .track i{background:#fff!important}
+.now-band.lit .bar small{color:rgba(255,255,255,.85)}
 .kick{font-size:14px;color:var(--mute);margin:0 0 4px}
 .bars{display:grid;gap:8px}
 .bar{display:grid;grid-template-columns:5.5em minmax(0,1fr) 6.5em;gap:10px;align-items:center;font-size:14px}
@@ -205,7 +217,7 @@ details summary{cursor:pointer;font-weight:500;min-height:32px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;z-index:20;display:none}
 @media(max-width:1120px){.board{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:1121px) and (max-width:1300px){.card .cv{width:48px}}
-@media(max-width:640px){.board,.kinds,.now-band .in,.two{grid-template-columns:minmax(0,1fr)}.spines{height:110px;gap:3px}.spine{font-size:8px;line-height:1.05;padding:4px 1px;letter-spacing:-.01em}.months{font-size:10px;gap:3px}.months b{font-size:11px}}
+@media(max-width:640px){.now-main .cv{width:84px}.now-main{gap:16px}.board,.kinds,.now-band .in,.two{grid-template-columns:minmax(0,1fr)}.spines{height:110px;gap:3px}.spine{font-size:8px;line-height:1.05;padding:4px 1px;letter-spacing:-.01em}.months{font-size:10px;gap:3px}.months b{font-size:11px}}
 @media(prefers-reduced-motion:no-preference){.card,.add,.links a{transition:border-color .15s}}
 </style>
 </head>
@@ -407,14 +419,17 @@ function render(){
   }).join('');
   // now band
   let nb=null,label='';
-  if(cm<0){nb=bookFor(0);label=`Starts January with ${MEMBERS[0].n}'s winter`}
-  else if(cm<12){nb=bookFor(cm);label=`Reading now · ${MON[cm]}`}
-  if(!nb){const up=books.filter(b=>b.month>=Math.max(cm,0)).sort((a,b)=>a.month-b.month)[0];if(up){nb=up;label=`Up next · ${MON[up.month]}`}}
+  if(cm<0){nb=bookFor(0);label="We're currently reading"}
+  else if(cm<12){nb=bookFor(cm);label="We're currently reading"}
+  if(!nb){const up=books.filter(b=>b.month>=Math.max(cm,0)).sort((a,b)=>a.month-b.month)[0];if(up){nb=up;label=`Up next in ${MON[up.month]}`}}
   if(nb){
     const m=mem(nb.owner);
-    $('now').innerHTML=`<div><p class="kick">${esc(label)}</p><h2>${esc(nb.title)}</h2><p style="margin:4px 0 12px;color:var(--mute)">${esc(nb.author||'')} · ${m.n}'s pick</p><button class="btn" data-open="${esc(nb.id)}">Open book &amp; discussion${(n=>n?`<span class="nbadge">${n} new</span>`:'')(counts(nb.id).unread)}</button></div>
+    const band=$('now').parentElement;band.classList.add('lit');band.style.setProperty('--nc',m.c);
+    band.querySelector('.deco')?.remove();band.insertAdjacentHTML('afterbegin',deco(m));
+    $('now').innerHTML=`<div class="now-main">${coverHTML(nb)}<div><p class="kick">${esc(label)}</p><h2>${esc(nb.title)}</h2><p class="sub">${esc(nb.author||'')} · ${m.n}'s pick</p><button class="btn" data-open="${esc(nb.id)}">Open book${(n=>n?`<span class="nbadge">${n} new</span>`:'')(counts(nb.id).unread)}</button></div></div>
     <div class="bars">${MEMBERS.map(x=>{const p=prog(x.k,nb.id);return `<div class="bar"><b>${x.n}</b><div class="track"><i style="width:${pct(nb,p)}%;background:${x.c}"></i></div><small>${esc(progLabel(nb,p))}</small></div>`}).join('')}</div>`;
   }else{
+    {const band=$('now').parentElement;band.classList.remove('lit');band.querySelector('.deco')?.remove()}
     $('now').innerHTML=`<div><p class="kick">${cm<0?'Starts in January':'Nothing scheduled yet'}</p><h2>${cm<0?`${MEMBERS[0].n} kicks off the year`:'Add the first book'}</h2></div><div><button class="btn" data-add="${me||'chris'}" data-month="${Math.max(0,Math.min(cm,11))}">+ Add a book</button></div>`;
   }
   if(openBook)renderBook();
@@ -665,7 +680,7 @@ $('gate-form').addEventListener('submit',async e=>{
   code=c;try{localStorage.setItem('bc27-code',c)}catch(e){}$('gate-err').textContent='';afterCode();
 });
 /* auto-update: reload when a newer version is published */
-const APPV='2026-12-21-0832';
+const APPV='2026-12-21-0836';
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   if(j.v&&j.v!==APPV){const k='bc27-reloaded-'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.reload()}}catch(e){}}
 checkVersion();addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
