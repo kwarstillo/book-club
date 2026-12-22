@@ -550,12 +550,13 @@ $('b-form').addEventListener('submit',async e=>{
     const old=books.find(x=>x.id===id);
     if(!old||old.title!==doc.title||old.author!==doc.author||!old.cover){
       $('b-save').textContent='Finding the cover…';
-      try{const q=new URLSearchParams({title:doc.title,limit:'10',fields:'title,cover_i,number_of_pages_median'});if(doc.author)q.set('author',doc.author);
+      try{const q=new URLSearchParams({title:plain(doc.title),limit:'10',fields:'title,cover_i,number_of_pages_median'});if(doc.author)q.set('author',plain(doc.author));
         const d=await (await fetch('https://openlibrary.org/search.json?'+q)).json();const docs=d.docs||[];
         const hit=docs.find(x=>Number.isInteger(x.cover_i)&&String(x.title).toLowerCase()===doc.title.toLowerCase())||docs.find(x=>Number.isInteger(x.cover_i));
         if(hit)coverVal=`https://covers.openlibrary.org/b/id/${hit.cover_i}-M.jpg`;else if(!old)coverVal='';
         const pg=(hit&&hit.number_of_pages_median)||docs.map(x=>x.number_of_pages_median).find(Number.isInteger);
         if(Number.isInteger(pg)&&(!old||!old.pages||old.title!==doc.title))doc.pages=pg;
+        if(!doc.pages||(old&&old.title!==doc.title&&!Number.isInteger(pg))){const g=await gbPages(doc.title,doc.author);if(g)doc.pages=g}
       }catch(e){}
     }
     if(/^https:/.test(coverVal)){try{coverVal=await toData(coverVal)}catch(e){}}
@@ -633,6 +634,26 @@ async function api(path,{method='GET',body,prefer}={}){
   const t=await r.text();return t?JSON.parse(t):null;
 }
 let first=true,loading=null,migrating=false;const tried=new Set();
+const plain=t=>String(t||'').replace(/[’‘`]/g,"'").replace(/[“”]/g,'"').trim();
+async function gbPages(title,author){
+  try{const q='intitle:"'+plain(title).replace(/"/g,'')+'"'+(author?' inauthor:"'+plain(author).replace(/"/g,'')+'"':'');
+    const r=await fetch('https://www.googleapis.com/books/v1/volumes?'+new URLSearchParams({q,maxResults:'10',printType:'books',fields:'items(volumeInfo(title,pageCount,language))'}));
+    if(!r.ok)return 0;const d=await r.json();const it=(d.items||[]).map(x=>x.volumeInfo||{}).filter(v=>+v.pageCount>40);
+    const v=it.find(v=>v.language==='en'&&plain(v.title).toLowerCase()===plain(title).toLowerCase())||it.find(v=>v.language==='en')||it[0];
+    return v?+v.pageCount:0}catch(e){return 0}
+}
+async function olPages(title,author){
+  try{const q=new URLSearchParams({title:plain(title),limit:'10',fields:'number_of_pages_median'});if(author)q.set('author',plain(author));
+    const d=await (await fetch('https://openlibrary.org/search.json?'+q)).json();return (d.docs||[]).map(x=>x.number_of_pages_median).find(Number.isInteger)||0}catch(e){return 0}
+}
+const pgTried=new Set();let filling=false;
+async function fillPages(){
+  if(filling)return;filling=true;
+  try{for(const b of books.filter(b=>!+b.pages&&!pgTried.has(b.id))){
+    pgTried.add(b.id);const pg=(await gbPages(b.title,b.author))||(await olPages(b.title,b.author));
+    if(pg){try{await api('books?id=eq.'+encodeURIComponent(b.id)+'&pages=eq.0',{method:'PATCH',body:{pages:pg}});b.pages=pg;render()}catch(e){}}
+  }}finally{filling=false}
+}
 async function migrateCovers(){
   if(migrating)return;migrating=true;
   try{for(const b of books.filter(b=>/^https:\/\/covers\.openlibrary\.org\//.test(b.cover||'')&&!tried.has(b.id))){
@@ -658,7 +679,7 @@ async function load(){
     if(need.length){const rows=await api('covers?select=book_id,data&book_id=in.('+need.map(b=>encodeURIComponent('"'+b.id+'"')).join(',')+')');
       for(const r of rows){const b=need.find(x=>x.id===r.book_id);if(b&&/^data:image\/(jpeg|png|webp);base64,/.test(r.data))coverCache[b.id]={tok:b.cover,data:r.data}}
       render()}
-    migrateCovers();
+    migrateCovers();fillPages();
   }catch(err){$('status').textContent="Couldn't load the shelf. Check your connection; it will retry."}finally{loading=null}})();
   return loading;
 }
@@ -680,7 +701,7 @@ $('gate-form').addEventListener('submit',async e=>{
   code=c;try{localStorage.setItem('bc27-code',c)}catch(e){}$('gate-err').textContent='';afterCode();
 });
 /* auto-update: reload when a newer version is published */
-const APPV='2026-12-21-0836';
+const APPV='2026-12-22-1340';
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   if(j.v&&j.v!==APPV){const k='bc27-reloaded-'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.reload()}}catch(e){}}
 checkVersion();addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
