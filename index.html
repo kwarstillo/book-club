@@ -550,9 +550,11 @@ $('b-form').addEventListener('submit',async e=>{
     const old=books.find(x=>x.id===id);
     if(!old||old.title!==doc.title||old.author!==doc.author||!old.cover){
       $('b-save').textContent='Finding the cover…';
-      try{const q=new URLSearchParams({title:bare(doc.title),limit:'10',fields:'title,cover_i,number_of_pages_median'});if(doc.author)q.set('author',plain(doc.author));
+      try{const q=new URLSearchParams({title:bare(doc.title),limit:'10',fields:'title,author_name,cover_i,number_of_pages_median'});if(doc.author)q.set('author',plain(doc.author));
         const d=await (await fetch('https://openlibrary.org/search.json?'+q)).json();const docs=d.docs||[];
         const hit=docs.find(x=>Number.isInteger(x.cover_i)&&same(x.title,doc.title))||docs.find(x=>Number.isInteger(x.cover_i));
+        {const m=docs.find(x=>key(x.title)===key(doc.title));if(m&&m.title!==doc.title)doc.title=String(m.title).slice(0,300);
+         const an=(m||hit||{}).author_name||docs.flatMap(x=>x.author_name||[]);const a=an.find(n=>key(n)===key(doc.author));if(a&&a!==doc.author)doc.author=String(a).slice(0,200);}
         if(hit)coverVal=`https://covers.openlibrary.org/b/id/${hit.cover_i}-M.jpg`;else if(!old)coverVal='';
         const pg=(hit&&hit.number_of_pages_median)||docs.map(x=>x.number_of_pages_median).find(Number.isInteger);
         if(Number.isInteger(pg)&&(!old||!old.pages||old.title!==doc.title))doc.pages=pg;
@@ -637,6 +639,7 @@ let first=true,loading=null,migrating=false;const tried=new Set();
 const plain=t=>String(t||'').replace(/[’‘`]/g,"'").replace(/[“”]/g,'"').trim();
 const bare=t=>plain(t).replace(/\s*\((?:[^)]*)\)\s*$/,'').replace(/\s*[:\-–—]\s*(a novel|a memoir|novel|a novella|stories)\s*$/i,'').trim();
 const same=(a,b)=>bare(a).toLowerCase()===bare(b).toLowerCase();
+const key=t=>plain(t).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 async function gbPages(title,author){
   try{const q='intitle:"'+bare(title).replace(/"/g,'')+'"'+(author?' inauthor:"'+plain(author).replace(/"/g,'')+'"':'');
     const r=await fetch('https://www.googleapis.com/books/v1/volumes?'+new URLSearchParams({q,maxResults:'10',printType:'books',fields:'items(volumeInfo(title,pageCount,language))'}));
@@ -712,7 +715,7 @@ $('gate-form').addEventListener('submit',async e=>{
   code=c;try{localStorage.setItem('bc27-code',c)}catch(e){}$('gate-err').textContent='';afterCode();
 });
 /* auto-update: reload when a newer version is published */
-const APPV='2026-12-27-0950';
+const APPV='2026-12-27-0955';
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   if(j.v&&j.v!==APPV){const k='bc27-reloaded-'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.reload()}}catch(e){}}
 checkVersion();addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
