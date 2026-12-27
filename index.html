@@ -541,7 +541,7 @@ $('b-form').addEventListener('submit',async e=>{
   const id=editing||newId();
   const month=+$('b-month').value;
   const clash=month>=0&&books.find(x=>x.month===month&&x.id!==id);
-  const doc={title:$('b-title').value.trim(),author:$('b-author').value.trim(),owner:$('b-owner').value,kind:$('b-kind').value,month,
+  const doc={title:tidy($('b-title').value),author:$('b-author').value.trim(),owner:$('b-owner').value,kind:$('b-kind').value,month,
     chapters:+$('b-chapters').value||0,pages:+$('b-pages').value||0,why:$('b-why').value.trim(),amazon:$('b-amazon').value.trim(),libby:$('b-libby').value.trim(),audible:$('b-audible').value.trim()};
   if(!doc.title)return;
   $('b-save').disabled=true;
@@ -637,7 +637,10 @@ async function api(path,{method='GET',body,prefer}={}){
 }
 let first=true,loading=null,migrating=false;const tried=new Set();
 const plain=t=>String(t||'').replace(/[’‘`]/g,"'").replace(/[“”]/g,'"').trim();
-const bare=t=>plain(t).replace(/\s*\((?:[^)]*)\)\s*$/,'').replace(/\s*[:\-–—]\s*(a novel|a memoir|novel|a novella|stories)\s*$/i,'').trim();
+const TAGS=/\s*[:\-–—]\s*(a novel|a memoir|a novella|a thriller|a mystery|a romance|a novel in stories|stories|novel|memoir)\s*$/i;
+const PAREN=/\s*\((?:[^)]*(?:novel|edition|paperback|hardcover|book \d+|#\d+|series|memoir|stories|classics?|anniversary|movie tie-in)[^)]*)\)\s*$/i;
+const tidy=t=>{let x=String(t||'').trim(),y;do{y=x;x=x.replace(PAREN,'').replace(TAGS,'').trim();const z=x.replace(/\s*\([^)]*\)\s*$/,'').trim();if(z!==x&&TAGS.test(z))x=z.replace(TAGS,'').trim()}while(x!==y&&x);return x||String(t||'').trim()};
+const bare=t=>tidy(plain(t)).replace(/\s*\((?:[^)]*)\)\s*$/,'').trim()||plain(t);
 const same=(a,b)=>bare(a).toLowerCase()===bare(b).toLowerCase();
 const key=t=>plain(t).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 async function gbPages(title,author){
@@ -715,7 +718,7 @@ $('gate-form').addEventListener('submit',async e=>{
   code=c;try{localStorage.setItem('bc27-code',c)}catch(e){}$('gate-err').textContent='';afterCode();
 });
 /* auto-update: reload when a newer version is published */
-const APPV='2026-12-27-0955';
+const APPV='2026-12-27-1003';
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   if(j.v&&j.v!==APPV){const k='bc27-reloaded-'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.reload()}}catch(e){}}
 checkVersion();addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
